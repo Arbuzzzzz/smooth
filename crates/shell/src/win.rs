@@ -326,7 +326,8 @@ pub fn pair(x: i32, y: i32, w: i32, h: i32) -> Result<(isize, isize)> {
     unsafe {
         let hi = GetModuleHandleW(None)?;
         let common = WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST;
-        let show = CreateWindowExW(common | WS_EX_TRANSPARENT | WS_EX_LAYERED, CLASS, w!(""), WS_POPUP, x, y, w, h, None, None, Some(hi.into()), None)?;
+        // Keep the visual overlay 1px narrower than the monitor so live wallpaper engines do not treat it as a fullscreen app.
+        let show = CreateWindowExW(common | WS_EX_TRANSPARENT | WS_EX_LAYERED, CLASS, w!(""), WS_POPUP, x, y, (w - 1).max(1), h, None, None, Some(hi.into()), None)?;
         let _ = SetLayeredWindowAttributes(show, COLORREF(0), 255, LWA_ALPHA);
         let input = CreateWindowExW(common, CLASS, &HSTRING::from(smooth_core::APP), WS_POPUP, x, y, 1, 1, None, None, Some(hi.into()), None).inspect_err(|_| destroy(id(show)))?;
         SetWindowRgn(input, Some(CreateRectRgn(0, 0, 0, 0)), false);

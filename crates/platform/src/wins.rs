@@ -405,7 +405,7 @@ pub fn fullscreen(h: isize) -> Option<isize> {
         }
         let mut pid = 0;
         GetWindowThreadProcessId(w, Some(&mut pid));
-        if pid == GetCurrentProcessId() {
+        if pid == GetCurrentProcessId() || process_path(pid).is_some_and(|p| is_wallpaper_engine(&p)) {
             return None;
         }
         let ex = WINDOW_EX_STYLE(GetWindowLongW(w, GWL_EXSTYLE) as u32);
@@ -438,6 +438,10 @@ pub fn reaches(h: isize, monitor: isize, (l, t, r, b): (i32, i32, i32, i32)) -> 
         }
         q.left < r && q.right > l && q.top < b && q.bottom > t
     }
+}
+fn is_wallpaper_engine(exe: &str) -> bool {
+    let name = file_stem(exe);
+    name.eq_ignore_ascii_case("wallpaper32") || name.eq_ignore_ascii_case("wallpaper64") || name.eq_ignore_ascii_case("webwallpaper32")
 }
 fn is_shell_overlay(class: &str, exe: &str) -> bool {
     if matches!(class, "MultitaskingViewFrame" | "XamlExplorerHostIslandWindow" | "ForegroundStaging") {
@@ -731,5 +735,9 @@ mod tests {
         assert!(!is_shell_overlay("CabinetWClass", r"C:\Windows\explorer.exe"));
         assert!(!is_shell_overlay("Chrome_WidgetWin_1", r"C:\Program Files\Google\Chrome\Application\chrome.exe"));
         assert!(!is_shell_overlay("GLFW30", r"C:\Program Files\Java\bin\javaw.exe"));
+        assert!(is_wallpaper_engine(r"C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper64.exe"));
+        assert!(is_wallpaper_engine(r"C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper32.exe"));
+        assert!(is_wallpaper_engine(r"C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\bin\webwallpaper32.exe"));
+        assert!(!is_wallpaper_engine(r"C:\Windows\explorer.exe"));
     }
 }
